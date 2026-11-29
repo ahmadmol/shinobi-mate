@@ -1,5 +1,7 @@
 # ShinobiMate
 
+> **About:** an experimental Windows desktop companion built with Java 21 and Swing. This is a personal fan project: character names belong to their respective owners, and no character artwork or audio is distributed in this repository.
+
 Latest local multi-monitor fix: `0.9.5-rc.3+monitor.1`. See [the reproduced falling/window collision defect and validation](MULTIMONITOR_HOTFIX.md). Artifacts were saved on C because D ran out of space; previous candidates are retained.
 
 **ShinobiMate** is an open-source, dynamic Desktop Companion Engine that displays interactive characters on your desktop screen.
