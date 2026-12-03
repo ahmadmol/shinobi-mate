@@ -1,4 +1,4 @@
-param([string]$Jdk=$env:JAVA_HOME,[switch]$SkipBuild)
+param([string]$Jdk=$env:JAVA_HOME,[switch]$SkipBuild,[switch]$PublicRelease)
 $ErrorActionPreference='Stop'
 $Jdk=& (Join-Path $PSScriptRoot 'resolve-jdk.ps1') -Jdk $Jdk
 $taskRoot=[IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
@@ -42,13 +42,19 @@ java-options=-Dpackaging.destination=<DEST>
  if(-not(Test-Path "$taskBuilt/ShinobiMate.exe")){throw 'jpackage did not create the launcher'}
  New-Item -ItemType Directory -Force "$taskBuilt/conf","$taskBuilt/img" | Out-Null
  Copy-Item -LiteralPath audio -Destination "$taskBuilt/audio" -Recurse
+ if(Test-Path cosmetics){Copy-Item -LiteralPath cosmetics -Destination "$taskBuilt/cosmetics" -Recurse}
  Get-ChildItem -LiteralPath conf -File | Where-Object {$_.Name -match '^(language.*\.properties|schema.*\.properties|logging\.properties|theme\.properties|Mascot\.xsd|icon\.ico)$'} |
   Copy-Item -Destination "$taskBuilt/conf"
+ # Public releases ship only packs the project owns (conf/public-packs.txt). Private/third-party packs stay local.
+ $taskAllowed=@()
+ if($PublicRelease){$taskAllowed=@(Get-Content -LiteralPath conf/public-packs.txt -Encoding utf8 | ForEach-Object {$_.Trim()} | Where-Object {$_ -and -not $_.StartsWith("#")})}
  foreach($taskPack in Get-ChildItem -LiteralPath img -Directory){
+  if($PublicRelease -and $taskAllowed -notcontains $taskPack.Name){continue}
   if($taskPack.Name -match '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$' -and (Test-Path "$($taskPack.FullName)/conf/actions.xml") -and (Test-Path "$($taskPack.FullName)/conf/behaviors.xml")){
    Copy-Item -LiteralPath $taskPack.FullName -Destination "$taskBuilt/img" -Recurse
   }
  }
+ if($PublicRelease){& (Join-Path $PSScriptRoot "check-public-content.ps1") -Root $taskBuilt}
  Copy-Item -LiteralPath img/icon.ico -Destination "$taskBuilt/img/icon.ico"
  Copy-Item -LiteralPath img/icon.png -Destination "$taskBuilt/img/icon.png"
  Copy-Item -LiteralPath conf/ShinobiMate.ico -Destination "$taskBuilt/ShinobiMate.ico"

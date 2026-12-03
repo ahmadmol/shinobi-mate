@@ -16,6 +16,12 @@ public final class RuntimeSettings {
   try{double v=Double.parseDouble(p.getProperty(key,Double.toString(fallback)));return Double.isFinite(v)?Math.max(min,Math.min(max,v)):fallback;}
   catch(NumberFormatException ex){return fallback;}
  }
+ /** Global character size multiplied by the optional per-character size (CharacterScale.<pack>). */
+ public static double characterScale(String pack){
+  double global=number("Scaling",1,.5,3);
+  if(pack==null||pack.isBlank())return global;
+  return Math.max(.25,Math.min(4,global*number("CharacterScale."+pack,1,.5,2)));
+ }
  public static boolean arabic(){return text("Language","ar").startsWith("ar");}
  public static String label(String ar,String en){return arabic()?ar:en;}
 }

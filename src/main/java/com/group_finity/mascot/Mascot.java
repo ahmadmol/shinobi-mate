@@ -71,6 +71,14 @@ public class Mascot {
    private final com.group_finity.mascot.character.CompanionFeatures companionFeatures;
    private boolean appliedAlwaysOnTop;
    public com.group_finity.mascot.character.CompanionFeatures getCompanionFeatures(){return this.companionFeatures;}
+   // Presentation polish (render-only; never changes logic bounds or pack art).
+   private final com.group_finity.mascot.render.MotionFx motionFx=new com.group_finity.mascot.render.MotionFx();
+   private final com.group_finity.mascot.render.GroundShadow shadow=new com.group_finity.mascot.render.GroundShadow();
+   private final com.group_finity.mascot.seasons.SeasonalParticles seasonal=new com.group_finity.mascot.seasons.SeasonalParticles();
+   private volatile Point motionFrom,motionTo,appliedCenter;
+   private volatile Rectangle shownBounds;
+   private boolean spawned;
+   private int fade=255;
 
    public Mascot(String imageSet) {
       this.id = lastId.incrementAndGet();
@@ -299,6 +307,34 @@ public class Mascot {
       popup.add(increaseMenu);
       popup.add(Main.getInstance().characterMenu(()->{}));
       if (this.manager != null) popup.add(this.manager.getCombat().menu(this, languageBundle));
+      // Companion features: chat, care, cosmetics, clips, snooze.
+      JMenuItem chatMenu=new JMenuItem(com.group_finity.mascot.ui.Theme.t("تحدّث معي 💬","Talk with me 💬"));
+      chatMenu.addActionListener(e->com.group_finity.mascot.ui.ChatWindow.open(this.imageSet));
+      popup.add(chatMenu);
+      javax.swing.JMenu careMenu=new javax.swing.JMenu(com.group_finity.mascot.ui.Theme.t("رعاية ولعب","Care & play"));
+      for(var treat:com.group_finity.mascot.care.CareService.Treat.values()){
+         JMenuItem item=new JMenuItem(com.group_finity.mascot.ui.Theme.t("أعطه ","Give ")+treat.label());
+         item.addActionListener(e->{Rectangle b=this.getBounds();com.group_finity.mascot.care.Toys.treat(treat,new Point((int)b.getCenterX(),b.y));});
+         careMenu.add(item);
+      }
+      JMenuItem ballMenu=new JMenuItem(com.group_finity.mascot.ui.Theme.t("رمي كرة","Throw a ball"));
+      ballMenu.addActionListener(e->{Rectangle b=this.getBounds();com.group_finity.mascot.care.Toys.ball(new Point((int)b.getCenterX(),b.y));});
+      careMenu.add(ballMenu);
+      var state=com.group_finity.mascot.care.CareService.state(this.imageSet);
+      JMenuItem statusMenu=new JMenuItem(com.group_finity.mascot.ui.Theme.t("الطاقة ","Energy ")+Math.round(state.energy)+"% • "+com.group_finity.mascot.ui.Theme.t("السعادة ","Happiness ")+Math.round(state.happiness)+"% • "+com.group_finity.mascot.ui.Theme.t("صداقة ","Bond ")+state.level());
+      statusMenu.addActionListener(e->new com.group_finity.mascot.ui.CareDialog(null).setVisible(true));
+      careMenu.addSeparator();careMenu.add(statusMenu);
+      popup.add(careMenu);
+      JMenuItem cosmeticsMenu=new JMenuItem(com.group_finity.mascot.ui.Theme.t("الأزياء…","Cosmetics…"));
+      cosmeticsMenu.addActionListener(e->new com.group_finity.mascot.ui.CosmeticsDialog(null).setVisible(true));
+      popup.add(cosmeticsMenu);
+      JMenuItem clipMenu=new JMenuItem(com.group_finity.mascot.render.ClipRecorder.recording()?com.group_finity.mascot.ui.Theme.t("جارٍ التسجيل…","Recording…"):com.group_finity.mascot.ui.Theme.t("تسجيل مقطع GIF (5 ثوانٍ)","Record a GIF clip (5 s)"));
+      clipMenu.setEnabled(!com.group_finity.mascot.render.ClipRecorder.recording());
+      clipMenu.addActionListener(e->com.group_finity.mascot.render.ClipRecorder.record(this,5));
+      popup.add(clipMenu);
+      JMenuItem snoozeMenu=new JMenuItem(com.group_finity.mascot.ui.Theme.t("اختفوا قليلًا (Ctrl+Alt+H)","Take a break (Ctrl+Alt+H)"));
+      snoozeMenu.addActionListener(e->com.group_finity.mascot.presence.PresenceService.toggleSnooze());
+      popup.add(snoozeMenu);
       popup.add(new JSeparator());
       popup.add(gatherMenu);
       popup.add(restoreMenu);
@@ -341,6 +377,8 @@ public class Mascot {
          }
 
          this.companionFeatures.tick(fighting);
+         boolean onFloor=this.environment.getFloor().isOn(this.anchor)||this.environment.getActiveIE().getTopBorder().isOn(this.anchor);
+         this.motionFx.tick(this.anchor,onFloor,!fighting&&this.companionFeatures.resting(),this.dragging);
 
          if (this.debugWindow != null) {
             this.debugWindow.setBehaviour(fighting ? this.manager.getCombat().statistics(this) : String.valueOf(this.behavior));
@@ -363,27 +401,100 @@ public class Mascot {
    }
 
    public void apply() {
+      this.hiddenByPresence=false;
       boolean onTop=com.group_finity.mascot.ui.CompanionLayering.alwaysOnTop();
       if(onTop!=this.appliedAlwaysOnTop){this.appliedAlwaysOnTop=onTop;this.getWindow().setAlwaysOnTop(onTop);}
       if(com.group_finity.mascot.ui.CompanionLayering.coversControls(this.getBounds())){
-         this.getWindow().asComponent().setVisible(false);this.spiritualCloud.update();return;
+         this.getWindow().asComponent().setVisible(false);this.shadow.hide();this.seasonal.hide();this.spiritualCloud.update();return;
       }
       if (this.isAnimating()) {
          if (this.getImage() != null) {
-            this.getWindow().asComponent().setBounds(this.getBounds());
-            this.getWindow().setImage(this.getImage().image());
+            com.group_finity.mascot.image.MascotImage shown=com.group_finity.mascot.render.FrameDecorator.decorate(this.getImage(),this.look());
+            Point to=new Point(this.anchor);
+            Point previous=this.motionTo;
+            // Render interpolation: start where the window was and glide to the new anchor before the next tick.
+            boolean glide=smoothMotion()&&!this.dragging&&previous!=null&&previous.distance(to)>0&&previous.distance(to)<=48;
+            Point from=glide?previous:to;
+            this.motionFrom=from;this.motionTo=to;this.appliedCenter=shown.center();
+            Rectangle placed=new Rectangle(from.x-shown.center().x,from.y-shown.center().y,shown.size().width,shown.size().height);
+            this.shownBounds=new Rectangle(to.x-shown.center().x,to.y-shown.center().y,shown.size().width,shown.size().height);
+            this.getWindow().asComponent().setBounds(placed);
+            this.getWindow().setImage(shown.image());
+            if(!this.spawned){
+               this.spawned=true;
+               if(com.group_finity.mascot.settings.RuntimeSettings.flag("SpawnEffects",true)){
+                  this.fade=0;Rectangle b=this.getBounds();
+                  com.group_finity.mascot.render.PoofEffect.play(new Point((int)b.getCenterX(),(int)b.getCenterY()),b.height);
+               }
+            }
+            if(this.fade<255){this.fade=Math.min(255,this.fade+51);this.getWindow().setOpacityLevel(this.fade);}
             if (!this.getWindow().asComponent().isVisible()) {
                this.getWindow().asComponent().setVisible(true);
             }
 
             this.getWindow().updateImage();
+            this.updateGroundEffects();
          } else if (this.getWindow().asComponent().isVisible()) {
             this.getWindow().asComponent().setVisible(false);
+            this.shadow.hide();this.seasonal.hide();
          }
 
       }
 
       this.spiritualCloud.update();
+   }
+
+   private static boolean smoothMotion(){
+      return com.group_finity.mascot.settings.RuntimeSettings.flag("SmoothMotion",true)
+            &&com.group_finity.mascot.performance.PerformanceProfile.current().fps()>=25
+            &&!com.group_finity.mascot.presence.PresenceService.lowPower();
+   }
+
+   /** Engine thread, between logic ticks: move the window part of the way from the old to the new anchor. */
+   public void applyMotion(double alpha){
+      Point from=this.motionFrom,to=this.motionTo,center=this.appliedCenter;
+      if(from==null||to==null||center==null||from.equals(to)||this.dragging)return;
+      java.awt.Component w=this.getWindow().asComponent();
+      if(!w.isVisible())return;
+      double a=Math.max(0,Math.min(1,alpha));
+      int x=(int)Math.round(from.x+(to.x-from.x)*a)-center.x,y=(int)Math.round(from.y+(to.y-from.y)*a)-center.y;
+      if(w.getX()!=x||w.getY()!=y)w.setLocation(x,y);
+      if(a>=1)this.motionFrom=to;
+   }
+
+   private com.group_finity.mascot.render.FrameDecorator.Look look(){
+      int outline=switch(com.group_finity.mascot.settings.RuntimeSettings.text("CharacterOutline","none")){case "dark"->1;case "light"->2;default->0;};
+      boolean fighting=this.manager!=null&&this.manager.getCombat().active(this);
+      float sx=fighting?1f:this.motionFx.scaleX(),sy=fighting?1f:this.motionFx.scaleY();
+      var accessories=fighting?java.util.List.<com.group_finity.mascot.render.FrameDecorator.Accessory>of():com.group_finity.mascot.seasons.CosmeticService.accessories(this.imageSet);
+      return new com.group_finity.mascot.render.FrameDecorator.Look(outline,sx,sy,accessories,this.lookRight);
+   }
+
+   private void updateGroundEffects(){
+      Rectangle b=this.shownBounds;
+      boolean visible=b!=null&&this.getWindow().asComponent().isVisible();
+      boolean shadows=com.group_finity.mascot.settings.RuntimeSettings.flag("GroundShadow",true)
+            &&com.group_finity.mascot.performance.PerformanceProfile.current().shadows();
+      Integer surface=null;int height=0;
+      if(visible&&shadows&&!this.environment.getWall().isOn(this.anchor)&&!this.environment.getCeiling().isOn(this.anchor)){
+         Area work=this.environment.getWorkArea();Area ie=this.environment.getActiveIE();
+         int floor=work.getBottom();
+         if(ie.isVisible()&&this.anchor.x>=ie.getLeft()&&this.anchor.x<=ie.getRight()&&ie.getTop()>=this.anchor.y-2&&ie.getTop()<floor)floor=ie.getTop();
+         surface=floor;height=floor-this.anchor.y;
+      }
+      int width=this.getImage()==null?64:this.getImage().size().width;
+      this.shadow.update(this.anchor.x,surface,width,height,visible&&shadows);
+      this.seasonal.update(b,visible&&this.companionFeatures.resting());
+   }
+
+   /** Do-not-disturb: hide every window this companion owns until the next normal render. */
+   private boolean hiddenByPresence;
+   public void hideForPresence(){
+      if(this.hiddenByPresence&&!this.getWindow().asComponent().isVisible())return;
+      this.hiddenByPresence=true;
+      java.awt.Component w=this.getWindow().asComponent();
+      if(w.isVisible())w.setVisible(false);
+      this.shadow.hide();this.seasonal.hide();this.spiritualCloud.hideNow();
    }
 
    private double poseRemainderX,poseRemainderY;
@@ -407,6 +518,11 @@ public class Mascot {
       this.pendingCloudPress = null;
       this.cloudGesture.cancel();
       this.spiritualCloud.dispose();
+      this.shadow.dispose();this.seasonal.dispose();
+      java.awt.Component last=this.getWindow().asComponent();
+      if(this.spawned&&last.isVisible()&&Main.getInstance().isCharacterLoadingReady()){
+         Rectangle b=last.getBounds();com.group_finity.mascot.render.PoofEffect.play(new Point((int)b.getCenterX(),(int)b.getCenterY()),b.height);
+      }
       var disposalWindow=this.getWindow();
       if(disposalWindow.asComponent() instanceof java.awt.Window&&!SwingUtilities.isEventDispatchThread())
          SwingUtilities.invokeLater(disposalWindow::dispose);
@@ -552,6 +668,10 @@ public class Mascot {
    }
 
    public boolean isAnimationActive() { return this.isAnimating(); }
+
+   /** Speech bubble for event messages (reminders, chat replies, care). Safe from any thread. */
+   public void say(String text,long millis){this.spiritualCloud.say(text,millis);}
+   public boolean isSpeaking(){return this.spiritualCloud.speaking();}
 
    public int getInstanceId() { return this.id; }
 

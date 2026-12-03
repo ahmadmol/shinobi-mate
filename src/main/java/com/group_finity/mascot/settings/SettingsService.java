@@ -23,7 +23,8 @@ public final class SettingsService {
   Main app=Main.getInstance();
   if(key.equals("Language")) app.refreshProductLanguage();
   if(key.equals("FlatLafTheme")) app.refreshProductTheme();
-  if(key.equals("Scaling")||key.equals("Opacity")) app.reloadAppearance();
+  if(key.equals("Scaling")||key.equals("Opacity")||key.equals("Filter")||key.equals("HiDpiArt")||key.startsWith("CharacterScale.")) app.reloadAppearance();
+  if(key.equals("CharacterOutline")||key.startsWith("Cosmetics.")||key.equals("SeasonalCosmetics")||key.equals("CosmeticsEnabled")) com.group_finity.mascot.render.FrameDecorator.clear();
   if(key.equals("CustomCloudEnabled"))app.reloadAllCloudMessages();
   com.group_finity.mascot.audio.SoundSystem.refresh();
   com.group_finity.mascot.sound.Sounds.refreshVolumes();

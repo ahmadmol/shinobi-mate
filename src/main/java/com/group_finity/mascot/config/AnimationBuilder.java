@@ -61,7 +61,7 @@ public class AnimationBuilder {
       String soundText = frameNode.getAttribute(this.schema.getString("Sound")) != null ? frameNode.getAttribute(this.schema.getString("Sound")) : null;
       String volumeText = frameNode.getAttribute(this.schema.getString("Volume")) != null ? frameNode.getAttribute(this.schema.getString("Volume")) : "0";
       double opacity = com.group_finity.mascot.settings.RuntimeSettings.number("Opacity",1,.2,1);
-      double scaling = com.group_finity.mascot.settings.RuntimeSettings.number("Scaling",1,.5,3);
+      double scaling = com.group_finity.mascot.settings.RuntimeSettings.characterScale(this.imageSet.isEmpty()?null:this.imageSet.substring(1));
       String filterText = Main.getInstance().getProperties().getProperty("Filter", "false");
       ImagePairLoader.Filter filter = ImagePairLoader.Filter.NEAREST_NEIGHBOUR;
       if (!filterText.equalsIgnoreCase("true") && !filterText.equalsIgnoreCase("hqx")) {
@@ -121,7 +121,7 @@ public class AnimationBuilder {
       String originText = frameNode.getAttribute(this.schema.getString("Origin"));
       String sizeText = frameNode.getAttribute(this.schema.getString("Size"));
       String behaviourText = frameNode.getAttribute(this.schema.getString("Behaviour"));
-      double scaling = com.group_finity.mascot.settings.RuntimeSettings.number("Scaling",1,.5,3);
+      double scaling = com.group_finity.mascot.settings.RuntimeSettings.characterScale(this.imageSet.isEmpty()?null:this.imageSet.substring(1));
       String[] originCoordinates = originText.split(",");
       String[] sizeCoordinates = sizeText.split(",");
       Point origin = new Point((int)Math.round((double)Integer.parseInt(originCoordinates[0]) * scaling), (int)Math.round((double)Integer.parseInt(originCoordinates[1]) * scaling));

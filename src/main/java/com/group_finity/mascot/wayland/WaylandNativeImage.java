@@ -15,6 +15,7 @@ import javax.swing.ImageIcon;
 
 public class WaylandNativeImage implements NativeImage {
    private BufferedImage managedImage;
+   @Override public BufferedImage pixels() { return this.managedImage; }
    private Icon icon;
    private int[] imageData;
    private int width;

@@ -61,6 +61,12 @@ public final class CharacterManagerWindow extends JFrame {
   JButton importPack=Theme.button(Theme.t("استيراد حزمة","Import pack"));importPack.addActionListener(e->PackImportDialog.choose(this));footer.add(importPack);
   JButton focus=Theme.button(Theme.t("التركيز","Focus"));focus.addActionListener(e->new FocusDialog(this).setVisible(true));footer.add(focus);
   JButton progress=Theme.button(Theme.t("المستويات والتحديات","Progression"));progress.addActionListener(e->new ProgressionDialog(this).setVisible(true));footer.add(progress);
+  JButton chat=Theme.button(Theme.t("المحادثة 💬","Chat 💬"));chat.addActionListener(e->ChatWindow.open(null));footer.add(chat);
+  JButton rituals=Theme.button(Theme.t("التذكيرات والصلاة","Reminders & prayer"));rituals.addActionListener(e->new RitualsDialog(this).setVisible(true));footer.add(rituals);
+  JButton care=Theme.button(Theme.t("الرعاية والهدايا","Care & treats"));care.addActionListener(e->new CareDialog(this).setVisible(true));footer.add(care);
+  JButton cosmetics=Theme.button(Theme.t("الأزياء","Cosmetics"));cosmetics.addActionListener(e->new CosmeticsDialog(this).setVisible(true));footer.add(cosmetics);
+  JButton stream=Theme.button(Theme.t("وضع البث","Streamer mode"));stream.addActionListener(e->new StreamDialog(this).setVisible(true));footer.add(stream);
+  JButton studio=Theme.button(Theme.t("استوديو الشخصيات","Creator Studio"));studio.addActionListener(e->new com.group_finity.mascot.studio.CreatorStudio(this).setVisible(true));footer.add(studio);
   root.add(footer,BorderLayout.SOUTH);setContentPane(root);reload();Theme.orient(this);Theme.fit(this,1020,780);
   cards.addComponentListener(new ComponentAdapter(){public void componentResized(ComponentEvent e){int minimum=Math.max(280,2*(getFontMetrics(UIManager.getFont("Button.font")).stringWidth(Theme.t("إزالة نسخة واحدة","Remove one"))+32)+40);int columns=Math.max(1,Math.min(3,(cards.getWidth()+16)/(minimum+16)));GridLayout layout=(GridLayout)cards.getLayout();if(layout.getColumns()!=columns){layout.setColumns(columns);((GridLayout)footer.getLayout()).setColumns(columns==1?2:3);cards.revalidate();footer.revalidate();}}});
   addWindowStateListener(e->{if((e.getNewState()&ICONIFIED)!=0&&RuntimeSettings.flag("MinimizeToTray",true)){setVisible(false);setState(NORMAL);}});
@@ -122,11 +128,19 @@ public final class CharacterManagerWindow extends JFrame {
    Theme.t("الإصدار: ","Version: ")+p.version(),Theme.t("القتال: ","Combat: ")+yes(p.combat()),Theme.t("السحابة: ","Cloud: ")+yes(p.cloud()),
    Theme.t("المزاج: ","Mood poses: ")+yes(p.mood()),Theme.t("النسخ النشطة: ","Active instances: ")+service.count(p.id()),
    p.legacy()?Theme.t("حزمة قديمة متوافقة","Compatible legacy pack"):Theme.t("حزمة شخصية مثبّتة","Installed character pack")))body.add(Theme.text(text));
+  JPanel sizeRow=new JPanel(new BorderLayout(8,0));sizeRow.setOpaque(false);
+  JSlider size=new JSlider(50,200,(int)Math.round(RuntimeSettings.number("CharacterScale."+p.id(),1,.5,2)*100));
+  JLabel sizeValue=new JLabel(size.getValue()+"%");
+  size.addChangeListener(e->{sizeValue.setText(size.getValue()+"%");if(size.getValueIsAdjusting())return;
+   double value=size.getValue()/100.0;new SwingWorker<Void,Void>(){protected Void doInBackground()throws Exception{com.group_finity.mascot.settings.SettingsService.set("CharacterScale."+p.id(),Double.toString(value));return null;}}.execute();});
+  sizeRow.add(new JLabel(Theme.t("حجم هذه الشخصية","This character's size")),BorderLayout.LINE_START);sizeRow.add(size,BorderLayout.CENTER);sizeRow.add(sizeValue,BorderLayout.LINE_END);
+  sizeRow.setAlignmentX(Component.LEFT_ALIGNMENT);body.add(Box.createVerticalStrut(10));body.add(sizeRow);
+  JButton talk=Theme.button(Theme.t("تحدّث مع هذه الشخصية","Talk with this character"));talk.addActionListener(e->ChatWindow.open(p.id()));body.add(Box.createVerticalStrut(8));body.add(talk);
   JButton reload=Theme.button(Theme.t("إعادة تحميل الحزمة","Reload pack"));reload.addActionListener(e->{reload.setEnabled(false);reload.setText(Theme.t("جارٍ التحميل…","Reloading…"));new SwingWorker<Boolean,Void>(){
    protected Boolean doInBackground(){return service.reload(p.id());}
    protected void done(){reload.setEnabled(true);try{reload.setText(get()?Theme.t("تمت إعادة التحميل","Reloaded"):Theme.t("تعذر التحميل","Reload failed"));}catch(Exception ex){reload.setText(Theme.t("تعذر التحميل","Reload failed"));}}
   }.execute();});body.add(Box.createVerticalStrut(16));body.add(reload);
-  d.setContentPane(body);Theme.orient(d);Theme.fit(d,540,400);d.setVisible(true);
+  d.setContentPane(new JScrollPane(body));Theme.orient(d);Theme.fit(d,580,600);d.setVisible(true);
  }
  private static String yes(boolean b){return b?Theme.t("نعم","Yes"):Theme.t("لا","No");}
 }

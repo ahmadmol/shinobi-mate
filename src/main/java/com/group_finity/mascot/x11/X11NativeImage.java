@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 
 class X11NativeImage implements NativeImage {
    private final BufferedImage managedImage;
+   @Override public BufferedImage pixels() { return this.managedImage; }
 
    public X11NativeImage(BufferedImage image) {
       this.managedImage = image;

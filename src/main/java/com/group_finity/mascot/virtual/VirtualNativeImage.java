@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage;
 
 class VirtualNativeImage implements NativeImage {
    private final BufferedImage managedImage;
+   @Override public BufferedImage pixels() { return this.managedImage; }
 
    public VirtualNativeImage(BufferedImage image) {
       this.managedImage = image;

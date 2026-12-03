@@ -49,3 +49,8 @@ bin/
 credentials*.json
 secrets*.json
 .publication-prepare.py
+
+# Signing keys must never be committed
+*.pk8
+*private*key*
+/tools/license-signer/*.key

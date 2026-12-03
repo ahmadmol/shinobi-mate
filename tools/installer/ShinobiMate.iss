@@ -20,6 +20,11 @@
  #define AppProfile "{localappdata}\ShinobiMate"
 #endif
 [Setup]
+#ifdef ReleaseSignTool
+; Opt-in only: signing tool must be supplied by the authorized release operator.
+SignTool={#ReleaseSignTool}
+SignedUninstaller=yes
+#endif
 AppId={#AppGuid}
 AppName=ShinobiMate
 AppVersion={#AppRelease}

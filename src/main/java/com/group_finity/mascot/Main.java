@@ -302,6 +302,7 @@ public class Main {
       if(this.exiting.get())return;
       this.getManager().setExitOnLastRemoved(false);
       this.createTrayIcon();
+      com.group_finity.mascot.presence.GlobalHotkey.start();
       LicenseManager licenseManager = LicenseManager.getInstance();
       log.info("License System Initialized - Current Level: " + licenseManager.getCurrentLicenseLevel().getDisplayName());
       LicenseChecker.showExpirationWarningIfNeeded();
@@ -785,6 +786,10 @@ public class Main {
                      Main.this.form.dispose();
                      Main.this.getManager().togglePauseAll();
                   });
+                  JButton btnSnooze = new JButton(com.group_finity.mascot.presence.PresenceService.snoozed() ? com.group_finity.mascot.ui.Theme.t("أعد الرفاق الآن","Bring companions back") : com.group_finity.mascot.ui.Theme.t("إخفاء الرفاق مؤقتًا","Hide companions for a while"));
+                  btnSnooze.addActionListener((e) -> { Main.this.form.dispose(); com.group_finity.mascot.presence.PresenceService.toggleSnooze(); });
+                  JButton btnRituals = new JButton(com.group_finity.mascot.ui.Theme.t("التذكيرات والصلاة","Reminders & prayer"));
+                  btnRituals.addActionListener((e) -> { Main.this.form.dispose(); new com.group_finity.mascot.ui.RitualsDialog(null).setVisible(true); });
                   JButton btnDismissAll = new JButton(Main.this.languageBundle.getString("DismissAll"));
                   btnDismissAll.addActionListener((e) -> Main.this.exit());
                   float scaling = Float.parseFloat(Main.this.properties.getProperty("MenuDPI", "96")) / 96.0F;
@@ -826,12 +831,16 @@ public class Main {
                   ++gridBag.gridy;
                   panel.add(btnPauseAll, gridBag);
                   ++gridBag.gridy;
+                  panel.add(btnSnooze, gridBag);
+                  ++gridBag.gridy;
+                  panel.add(btnRituals, gridBag);
+                  ++gridBag.gridy;
                   panel.add(btnDismissAll, gridBag);
                   com.group_finity.mascot.ui.AppIcon.apply(Main.this.form);
                   Main.this.form.setTitle(Main.this.languageBundle.getString("ShimejiEE"));
                   Main.this.form.setDefaultCloseOperation(2);
                   Main.this.form.setAlwaysOnTop(true);
-                  Main.this.setupTrayMenuAutoSizing(Main.this.form, panel, scaling, icon, event, btnCallShimeji, btnFollowCursor, btnReduceToOne, btnRestoreWindows, btnAllowedBehaviours, btnChooseShimeji, btnSettings, btnAnimationEditor, btnInstallPackage, btnCreatePackage, btnLanguage, btnAutoStart, btnLicense, btnPauseAll, btnDismissAll);
+                  Main.this.setupTrayMenuAutoSizing(Main.this.form, panel, scaling, icon, event, btnCallShimeji, btnFollowCursor, btnReduceToOne, btnRestoreWindows, btnAllowedBehaviours, btnChooseShimeji, btnSettings, btnAnimationEditor, btnInstallPackage, btnCreatePackage, btnLanguage, btnAutoStart, btnLicense, btnPauseAll, btnSnooze, btnRituals, btnDismissAll);
                   Main.this.form.setMinimumSize(Main.this.form.getSize());
                } else if (event.getButton() == 1) {
                   Main.this.requestManager();
@@ -1064,7 +1073,7 @@ public class Main {
    public synchronized void reloadAppearance() {
       if(this.exiting.get())return;
       synchronized(this.manager.getMascots()) {
-         ImagePairs.clear();
+         ImagePairs.clear();com.group_finity.mascot.render.FrameDecorator.clear();
          for(String set:new ArrayList<String>(this.imageSets))this.loadConfiguration(set);
          for(Mascot mascot:this.manager.getMascots()) {
             try {mascot.setBehavior(this.getConfiguration(mascot.getImageSet()).buildBehavior(
@@ -1246,6 +1255,8 @@ public class Main {
          RuntimeDiagnostics.event("SHUTDOWN_BEGIN");
          this.interfaceReady=false;
          this.getManager().stop();
+         try{com.group_finity.mascot.care.CareService.save();}catch(RuntimeException ex){log.log(Level.WARNING,"Care save failed",ex);}
+         com.group_finity.mascot.stream.StreamService.stop();
          if(this.characterLoadingReady){
             this.properties.setProperty(com.group_finity.mascot.settings.CharacterSession.HISTORY,
                String.join("/",com.group_finity.mascot.settings.CharacterSession.snapshot(this.manager)));

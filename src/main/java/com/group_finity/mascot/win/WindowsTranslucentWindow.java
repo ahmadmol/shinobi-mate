@@ -89,6 +89,8 @@ class WindowsTranslucentWindow extends JWindow implements TranslucentWindow {
       return this.alpha;
    }
 
+   @Override public void setOpacityLevel(int alpha) { this.alpha = Math.max(0, Math.min(255, alpha)); }
+
    public void setAlpha(int alpha) {
       this.alpha = alpha;
    }

@@ -23,6 +23,7 @@ class WindowsNativeImage implements NativeImage {
       public void run() { if (handle != null) Gdi32.INSTANCE.DeleteObject(handle); }
    }
    private final BufferedImage managedImage;
+   @Override public BufferedImage pixels() { return this.managedImage; }
    private final Pointer nativeHandle;
    private final Cleaner.Cleanable cleanup;
    private final Map<Long, WindowsNativeImage> scaledImages = new LinkedHashMap<>(4, 0.75f, true);
