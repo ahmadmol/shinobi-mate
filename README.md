@@ -9,8 +9,8 @@ Smooth motion · 1v1 battles · prayer times & reminders · optional AI chat · 
 
 <br/>
 
-[![Download](https://img.shields.io/badge/Download-Setup.exe-E2552B?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/ahmadmol/shinobi-mate/releases)
-[![Release](https://img.shields.io/github/v/release/ahmadmol/shinobi-mate?include_prereleases&style=for-the-badge&color=30D158&label=latest)](https://github.com/ahmadmol/shinobi-mate/releases)
+[![Download](https://img.shields.io/badge/Download-Setup.exe-E2552B?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/ahmadmol/shinobi-mate/releases/latest)
+[![Release](https://img.shields.io/github/v/release/ahmadmol/shinobi-mate?style=for-the-badge&color=30D158&label=latest)](https://github.com/ahmadmol/shinobi-mate/releases)
 [![Downloads](https://img.shields.io/github/downloads/ahmadmol/shinobi-mate/total?style=for-the-badge&color=8957E5)](https://github.com/ahmadmol/shinobi-mate/releases)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-00A4EF?style=for-the-badge&logo=windows&logoColor=white)](#-install)
 [![Java 21](https://img.shields.io/badge/Java-21%20included-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](#-build-from-source)
@@ -134,11 +134,9 @@ Arabic (right-to-left), English and Chinese interface, with light and dark theme
 
 ## 📥 Install
 
-1. Open **[Releases](https://github.com/ahmadmol/shinobi-mate/releases)** and download **`ShinobiMate-Setup-<version>.exe`**.
+1. Open the **[latest release](https://github.com/ahmadmol/shinobi-mate/releases/latest)** and download **`ShinobiMate-Setup-<version>.exe`**.
 2. Run it. It installs for your user only, so no administrator rights are needed. Java is included.
 3. Open **ShinobiMate** from the Start menu, choose your language, then pick companions in the **Characters** window.
-
-**Portable instead?** Download `ShinobiMate-Portable-<version>.zip`, extract the whole folder and run `ShinobiMate.exe`.
 
 > [!IMPORTANT]
 > The app is not code-signed yet.
@@ -195,7 +193,7 @@ More documents: [Roadmap](docs/ROADMAP-1.0.md) · [What was implemented](docs/IM
 
 **ShinobiMate** برنامج لويندوز يضع شخصيات أنمي صغيرة على سطح المكتب: تمشي فوق شريط المهام، وتتسلق النوافذ، وتجلس، وتتقاتل في نزالات فردية عندما تطلب ذلك. كما يذكّرك البرنامج بشرب الماء والراحة، ويعرض **أوقات الصلاة** دون إنترنت مع التاريخ الهجري.
 
-**التثبيت:** افتح صفحة **[Releases](https://github.com/ahmadmol/shinobi-mate/releases)**، ثم نزّل ملف `ShinobiMate-Setup` وشغّله. لا تحتاج صلاحيات المدير، وJava مضمّنة.
+**التثبيت:** افتح **[آخر إصدار](https://github.com/ahmadmol/shinobi-mate/releases/latest)**، ثم نزّل ملف `ShinobiMate-Setup` وشغّله. لا تحتاج صلاحيات المدير، وJava مضمّنة.
 
 - إذا ظهرت رسالة «Windows protected your PC»، فاضغط **More info** ثم **Run anyway**، لأن البرنامج غير موقّع رقميًا بعد.
 - إذا كانت ميزة Smart App Control مفعّلة، فسيمنع ويندوز تشغيله إلى أن تصدر نسخة موقّعة.
