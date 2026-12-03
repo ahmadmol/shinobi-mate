@@ -1,94 +1,221 @@
-# ShinobiMate
+<div align="center">
 
-> **About:** an experimental Windows desktop companion built with Java 21 and Swing. This is a personal fan project: character names belong to their respective owners, and no character artwork or audio is distributed in this repository.
+<img src="docs/banner.svg" alt="ShinobiMate: anime companions that live on your Windows desktop" width="100%"/>
 
-Latest local multi-monitor fix: `0.9.5-rc.3+monitor.1`. See [the reproduced falling/window collision defect and validation](MULTIMONITOR_HOTFIX.md). Artifacts were saved on C because D ran out of space; previous candidates are retained.
+<br/>
 
-**ShinobiMate** is an open-source, dynamic Desktop Companion Engine that displays interactive characters on your desktop screen.
+**Little anime companions that walk, climb, sit, fight and keep you company on your Windows desktop.**<br/>
+Smooth motion · 1v1 battles · prayer times & reminders · optional AI chat · Arabic & English
 
-## Final acceptance review: 0.9.5-rc.3+ui.1 — local review build
+<br/>
 
-[FINAL_RELEASE_GATE_CHECKLIST.md](FINAL_RELEASE_GATE_CHECKLIST.md) is the current acceptance decision. Three demonstrated Settings text-clipping defects were fixed for large fonts; no animation, combat or audio engine classes changed. The separate [UI review portable](dist/ShinobiMate-Portable-0.9.5-rc.3+ui.1.zip) and [UI review Setup](dist/ShinobiMate-Setup-0.9.5-rc.3+ui.1.exe) passed native UI and isolated installer checks. Original rc.3 artifacts and their evidence remain unchanged. The earlier 30-minute soak belongs to rc.3 and was not repeated for ui.1. Asset rights, upstream notices, trusted signing and production-identity clean-device acceptance still block production distribution.
+[![Download](https://img.shields.io/badge/Download-Setup.exe-E2552B?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/ahmadmol/shinobi-mate/releases)
+[![Release](https://img.shields.io/github/v/release/ahmadmol/shinobi-mate?include_prereleases&style=for-the-badge&color=30D158&label=latest)](https://github.com/ahmadmol/shinobi-mate/releases)
+[![Downloads](https://img.shields.io/github/downloads/ahmadmol/shinobi-mate/total?style=for-the-badge&color=8957E5)](https://github.com/ahmadmol/shinobi-mate/releases)
+[![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-00A4EF?style=for-the-badge&logo=windows&logoColor=white)](#-install)
+[![Java 21](https://img.shields.io/badge/Java-21%20included-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](#-build-from-source)
 
-## Current Windows candidate: 0.9.5-rc.3 — redistribution rights remain unresolved
+[Features](#-features) · [Install](#-install) · [How to use](#-how-to-use) · [Build](#-build-from-source) · [العربية](#-بالعربية)
 
-The official project icon is `conf/ShinobiMate.ico`, with transparent 16, 32, 48, 64, 128 and 256 pixel images. It is embedded in ShinobiMate.exe and the Inno Setup installer, and used by application windows, the system tray and installer-created shortcuts.
+</div>
 
-Local artifacts: [Setup 0.9.5-rc.3](dist/ShinobiMate-Setup-0.9.5-rc.3.exe) and [portable ZIP](dist/ShinobiMate-Portable-0.9.5-rc.3.zip), with Java 21 included. The exact portable launcher was verified with bundled Java 21.0.8 in an isolated relocated profile. The native installer no longer depends on PowerShell or an execution-policy override. A separate-identity QA installer passed fresh install, active-app update/uninstall, data preservation and locked-file refusal. The existing real installation was preserved. These unsigned files have not been published; real-identity clean-device installation and redistribution rights remain release gates.
+---
 
-Current evidence report: [SHINOBIMATE_FINAL_PRODUCTION_QA.md](SHINOBIMATE_FINAL_PRODUCTION_QA.md). rc.3 shares monitor queries per engine frame, avoids unchanged native repaint requests, decodes manager previews off the EDT and immediately refreshes instance controls. Paired eight-character phases used about 26–34% less CPU while retaining 25Hz. The earlier 13.7Hz result did not reproduce in the new baseline; it is not presented as a controlled before/after gain. Full evidence and raw profiles are under `output/performance`.
+## ✨ Highlights
 
-Earlier finalization evidence and handoff: [FINAL_REPORT.md](output/finalization/FINAL_REPORT.md), [QA_MATRIX.md](output/finalization/QA_MATRIX.md), [HANDOFF.md](output/finalization/HANDOFF.md). Startup opens Character Manager with zero companions unless session restore is explicitly enabled. Combat remains manual. The eight packs are Naruto, Sasuke, Gojo, Sukuna, Asta, Tom, Jerry and Eren; Titan is Eren's form. Artwork redistribution rights and upstream licensing remain unresolved. Historical sections below apply only to their named older builds.
+<table>
+<tr>
+<td width="33%" valign="top">
 
-Build and verify with JDK 21: `tools/run-finalization-checks.ps1 -Jdk <JDK-directory>`. Add `-Native` for the native movement checks. Preserve private art locally with `tools/save-finalization-backup.ps1 -IncludePrivateAssets`; do not publish that archive.
+### 🥷 Eight companions
+Naruto, Sasuke, Gojo, Sukuna, Asta, Eren (with his Titan form), Tom and Jerry. They walk along the taskbar, climb windows and screen edges, sit, and react when you grab and throw them.
 
-## Key Features
+</td>
+<td width="33%" valign="top">
 
-- **Dynamic Character Packs:** Automatically detects and validates character packs placed in the `img/` directory. No hardcoded character lists!
-- **Add & Reload Characters:** Easily add new character folders and reload character packs on-the-fly without restarting ShinobiMate.
-- **Multilingual Support:** Fully localized in Arabic, English, and Chinese with RTL UI support.
-- **DPI & Multi-Monitor Support:** Configurable menu scaling, FlatLaf themes and monitor-aware positioning. See the production audit for tested display configurations and native scaling limits.
-- **Spiritual Cloud:** Optional per-mascot Arabic clouds with hover, click-to-pin, six-second message rotation and monitor-aware positioning. Add UTF-8 `conf/cloud_messages_ar.properties` to any pack. See [the Arabic implementation report](art/spiritual-cloud/README.md).
-- **Product UI:** Arabic/English settings, character cards, first-run guide and shared dark/light themes. The legacy advanced settings and chooser remain accessible.
-- **Usability:** Search/filter companions, responsive cards, aspect-safe onboarding previews, visible pending launches, settings controls that revert on save failure, and protection against accidental focus-session restart. See [the refinement report](art/product-roadmap/UX-REFINEMENTS.md).
-- **Companion features:** Per-instance mood/mouse reactions, custom Unicode cloud messages, offline focus sessions, declared idle activities and friendly social gestures. Optional local cosmetic XP and daily/weekly challenges.
-- **Safe packs:** Additive `manifest.json`, legacy folder adapter and staged `.characterpack`/`.zip` import with preview. HTTPS update metadata checking opens a release page only.
+### ⚔️ 1v1 battles
+Pick two companions and watch them fight with charge, impact and recovery poses and sound effects. Battles only start when you ask: right-click → **Combat**.
 
-## ShinobiMate 0.9.0-beta — private Friends Beta candidate
+</td>
+<td width="33%" valign="top">
 
-Extract `dist/ShinobiMate-Portable-0.9.0-beta.zip` and run `ShinobiMate.exe`. The Java 21 runtime is included; users do not need Java, Maven, an IDE or the source folder. First launch selects a language and companion and opens the Character Manager. Manual combat uses right click → Combat → Choose opponent. Settings, custom messages, progression, imported packs and bounded logs are stored in `%LOCALAPPDATA%\ShinobiMate`. One application instance per user profile can contain multiple mascots.
+### 🌙 A companion that cares
+Water, break and eye-rest reminders, offline **prayer times** with the Hijri date, focus sessions, and short Arabic message clouds.
 
-The main intended distribution is `ShinobiMate-Setup-0.9.0-beta.exe`. It has **not been generated** because Inno Setup is absent. This candidate is **NOT READY** for Friends Beta distribution until the installer is compiled and tested on another Windows machine. See [the production audit](art/release/PRODUCTION-AUDIT-0.9.0-beta.md) and [installer requirements](tools/installer/README.md). No public release has been published.
+</td>
+</tr>
+</table>
 
-Product implementation, phase status, screenshots, test results and limitations are in [the final product report](art/product-roadmap/REPORT.md). Exact file inventory: [FILES.csv](art/product-roadmap/FILES.csv).
+---
 
-From PowerShell at the repository root:
+## 🚀 Features
 
-```powershell
-& tools/check-product.ps1
-& tools/build-portable.ps1 -SkipBuild
-& tools/check-beta-startup.ps1
-& tools/check-distribution.ps1 -Performance
-& tools/build-installer.ps1
-```
+<details open>
+<summary><b>🎬 Look & motion</b></summary>
 
-Set `JAVA_HOME` to a development JDK 21+ or pass `-Jdk` explicitly. `check-product.ps1` performs `mvn clean package` and engine/UI/security checks in separate test profiles. The packaging script produces a genuine jpackage app-image under `output/release-image/` and a versioned ZIP; it does not patch an existing JAR. `check-beta-startup.ps1` tests real first-run startup in Arabic/English, connected monitors, the actual production entry point and the profile lock from relocated copies with Java/Maven removed from PATH. These simulations are not a clean VM test.
+<br/>
 
-The Inno Setup recipe is prepared; generating and verifying Setup.exe needs the external compiler described in [tools/installer/README.md](tools/installer/README.md). Update checking needs the publisher's official HTTPS metadata/release URL in Settings → About; no publisher URL is invented or automatic update installed.
+- Smooth 60 Hz gliding between animation frames, with squash-and-stretch on landing and gentle breathing at rest
+- Smoke "poof" when a companion appears or leaves, and a soft shadow under its feet
+- Optional outline, per-character size, and sharper `@2x` art on high-DPI screens
+- Multi-monitor aware: companions land on the screen they fall onto
+- Record a GIF clip of a companion from its right-click menu
 
-## Quick Start (Building from Source)
+</details>
 
-Manual 1v1 combat supports Naruto, Sasuke, Gojo, Sukuna and Asta, with dedicated combat poses and stage-specific charge/impact/recovery:
-right click a pet → Combat → Choose opponent. Packs provide `conf/combat.xml`;
-battles never start automatically. See [the combat implementation report](art/combat/README.md)
-for profile fields, move lists, asset limitations and reproducible checks.
+<details>
+<summary><b>🔕 Stays out of your way</b></summary>
+
+<br/>
+
+- Hides automatically during fullscreen games, videos and presentations, and while your microphone is in use (meetings)
+- **Ctrl + Alt + H** hides or brings back every companion, anywhere in Windows
+- Quiet hours, snooze from the tray, and a battery saver that lowers effects when unplugged
+
+</details>
+
+<details>
+<summary><b>🕌 Daily rituals</b></summary>
+
+<br/>
+
+- Prayer times calculated offline: 15 calculation methods, 56 built-in cities or your own coordinates, Asr Hanafi, per-prayer offsets
+- A heads-up before each prayer, the Hijri date, and Ramadan suhoor/iftar messages; optional adhan sound (your own WAV file)
+- Water, break, 20-20-20 eye rest and posture reminders, counted in active minutes only
+- Focus sessions hold ordinary reminders until you finish (prayer reminders still come through)
+
+</details>
+
+<details>
+<summary><b>💬 Talk to your companion (optional)</b></summary>
+
+<br/>
+
+- Chat with Claude using your own Anthropic API key, or fully offline with Ollama, or any OpenAI-compatible server
+- Your companion can jump, wave or set a reminder when you ask
+- Keys are encrypted with Windows DPAPI, memory is opt-in, and the window shows where your messages go
+- Off by default
+
+</details>
+
+<details>
+<summary><b>💛 Care, cosmetics & seasons</b></summary>
+
+<br/>
+
+- Energy, happiness and bond levels (no guilt, nothing dies); treats you drag onto a companion and a ball to throw
+- Welcome-back greeting after you've been away
+- Cosmetic items that follow the head, worn automatically in Ramadan, Eid, hanami, summer festival, Halloween and winter
+- Seasonal particles around resting companions
+
+</details>
+
+<details>
+<summary><b>🛠️ Creator Studio & streaming</b></summary>
+
+<br/>
+
+- **Creator Studio:** turn a sprite sheet into a new character: slice, auto-trim, assign frames, preview, then install or export a `.characterpack`
+- Import character packs (`.characterpack` / `.zip`) from the Characters window
+- **Streamer mode:** Twitch chat can make companions `!jump !wave !sit !cheer !sleep`, plus an OBS-ready green-screen stage window
+
+</details>
+
+<details>
+<summary><b>🌍 Languages</b></summary>
+
+<br/>
+
+Arabic (right-to-left), English and Chinese interface, with light and dark themes.
+
+</details>
+
+---
+
+## 📥 Install
+
+1. Open **[Releases](https://github.com/ahmadmol/shinobi-mate/releases)** and download **`ShinobiMate-Setup-<version>.exe`**.
+2. Run it. It installs for your user only, so no administrator rights are needed. Java is included.
+3. Open **ShinobiMate** from the Start menu, choose your language, then pick companions in the **Characters** window.
+
+**Portable instead?** Download `ShinobiMate-Portable-<version>.zip`, extract the whole folder and run `ShinobiMate.exe`.
+
+> [!IMPORTANT]
+> The app is not code-signed yet.
+> - **SmartScreen** ("Windows protected your PC"): click **More info → Run anyway**.
+> - **Smart App Control**: if it is turned on, Windows blocks unsigned apps completely. Signed builds are planned; see [docs/release/CODE-SIGNING.md](docs/release/CODE-SIGNING.md).
+
+Your settings, progress, imported packs and logs live in `%LOCALAPPDATA%\ShinobiMate`. Updating keeps them; uninstalling asks before deleting them.
 
 ### Requirements
-- JDK 21 (the release target)
-- Apache Maven (or bundled Maven in `tools/maven/apache-maven-3.9.9/bin/mvn`)
 
-### Building
-To clean and build the executable fat JAR:
+- Windows 10 or 11, 64-bit
+- About 300 MB of disk space
 
-```bash
-mvn clean package
+---
+
+## 🎮 How to use
+
+| Action | How |
+|---|---|
+| Add or remove companions | Tray icon → **Characters** |
+| Companion menu | Right-click a companion |
+| Start a battle | Right-click → **Combat → Choose opponent** |
+| Throw a companion | Drag it and let go |
+| Hide / show everyone | **Ctrl + Alt + H** |
+| Reminders & prayer times | Tray icon → **Reminders & prayer** |
+| Chat | Right-click → **Talk with me** (enable AI chat in Settings first) |
+
+---
+
+## 🔧 Build from source
+
+Requires **JDK 21**.
+
+```powershell
+mvn clean package                      # -> target/ShinobiMate.jar
 ```
 
-The compiled binary will be generated at:
-```text
-target/ShinobiMate.jar
+Release packaging (Windows, uses `jpackage` and Inno Setup 6):
+
+```powershell
+tools\build-portable.ps1               # app image + portable ZIP in dist\
+tools\build-installer.ps1              # Setup.exe in dist\
 ```
 
-### Default Character Packs
-- `NarutoShippuden`
-- `SasukeShippuden`
-- `AstaBlackClover`
+Character artwork, audio and the bundled Java runtime are **not** stored in this repository. The packaging scripts expect them in local `img/`, `audio/` and `Shimeji-ee/runtime/` folders. `build-portable.ps1 -PublicRelease` builds a version without the anime packs. Code signing is opt-in: [docs/release/CODE-SIGNING.md](docs/release/CODE-SIGNING.md).
 
-These three packs share 128×128 transparent chibi art. Editable atlas sources,
-frame mappings, and the reproducible export workflow are in
-`art/character-packs/README.md`.
+More documents: [Roadmap](docs/ROADMAP-1.0.md) · [What was implemented](docs/IMPLEMENTATION-1.0.md) · [Character art brief](docs/ART-SPEC.md) · [QA history](docs/qa/QA-HISTORY.md)
 
-Import character packs from the Character Manager or use Add in the legacy chooser. Imported packs live in `%LOCALAPPDATA%\ShinobiMate\packs`; bundled `img/` resources remain application files. Pack data allows resources and bounded legacy expressions; arbitrary scripts, executables and Java methods are rejected.
+---
 
-## License
-The existing LICENSE is retained verbatim. Upstream licensing/attribution needs reconciliation; see [NOTICE.md](NOTICE.md). Dependency notices are preserved individually under `licenses/` in the distribution and Java runtime notices under `runtime/legal/`. The core engine's license does not grant rights to the eight anime/cartoon character packs. Asset permissions and exact upstream notices require review before wider redistribution or a public commercial release.
+## 🇸🇦 بالعربية
+
+<div dir="rtl">
+
+**ShinobiMate** برنامج لويندوز يضع شخصيات أنمي صغيرة على سطح المكتب: تمشي فوق شريط المهام، وتتسلق النوافذ، وتجلس، وتتقاتل في نزالات فردية عندما تطلب ذلك. كما يذكّرك البرنامج بشرب الماء والراحة، ويعرض **أوقات الصلاة** دون إنترنت مع التاريخ الهجري.
+
+**التثبيت:** افتح صفحة **[Releases](https://github.com/ahmadmol/shinobi-mate/releases)**، ثم نزّل ملف `ShinobiMate-Setup` وشغّله. لا تحتاج صلاحيات المدير، وJava مضمّنة.
+
+- إذا ظهرت رسالة «Windows protected your PC»، فاضغط **More info** ثم **Run anyway**، لأن البرنامج غير موقّع رقميًا بعد.
+- إذا كانت ميزة Smart App Control مفعّلة، فسيمنع ويندوز تشغيله إلى أن تصدر نسخة موقّعة.
+
+**الاستخدام:** من أيقونة البرنامج بجانب الساعة اختر **Characters** لإضافة الشخصيات. اضغط بالزر الأيمن على أي شخصية لتظهر قائمتها، واستخدم **Ctrl + Alt + H** لإخفاء الجميع أو إظهارهم.
+
+</div>
+
+---
+
+## ⚖️ Fan project & licence
+
+ShinobiMate is a free, **non-commercial fan project**. The characters and their names belong to their creators and rights holders:
+
+- *Naruto*: Masashi Kishimoto / Shueisha
+- *Jujutsu Kaisen*: Gege Akutami / Shueisha
+- *Black Clover*: Yūki Tabata / Shueisha
+- *Attack on Titan*: Hajime Isayama / Kodansha
+- *Tom and Jerry*: Warner Bros. Entertainment
+
+This project is not affiliated with or endorsed by any of them. Rights holders who want something removed can [open an issue](https://github.com/ahmadmol/shinobi-mate/issues) and it will be taken down.
+
+The engine is based on Shimeji-ee and released under the [BSD-2-Clause licence](LICENSE); see [NOTICE.md](NOTICE.md). That licence covers the code only, not the character artwork.
