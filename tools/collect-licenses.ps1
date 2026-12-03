@@ -1,5 +1,6 @@
 param([Parameter(Mandatory)][string]$Destination)
 $ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 New-Item -ItemType Directory -Force $Destination | Out-Null
 $taskRoot=Split-Path $PSScriptRoot -Parent
 [xml]$taskPom=Get-Content -LiteralPath (Join-Path $taskRoot 'pom.xml') -Raw
@@ -13,6 +14,7 @@ foreach($taskDep in $taskPom.SelectNodes('/m:project/m:dependencies/m:dependency
  $taskJar=Join-Path $taskDepDir "$taskArtifact-$taskVersion.jar"
  $taskOut=Join-Path $Destination "$taskArtifact-$taskVersion";New-Item -ItemType Directory -Force $taskOut | Out-Null
  Copy-Item -LiteralPath (Join-Path $taskDepDir "$taskArtifact-$taskVersion.pom") -Destination "$taskOut/dependency.pom"
+ if(-not(Test-Path -LiteralPath $taskJar)){continue}  # POM-only aggregators (e.g. anthropic-java) have no JAR
  $taskArchive=[IO.Compression.ZipFile]::OpenRead($taskJar)
  try{
   foreach($taskEntry in $taskArchive.Entries){

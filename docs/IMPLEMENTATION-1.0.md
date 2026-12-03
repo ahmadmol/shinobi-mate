@@ -60,7 +60,7 @@ Run `Shimeji-ee\Shimeji-ee.exe`, launch 1–3 companions, then:
 - Original character art and cosmetic item art (brief: `docs/ART-SPEC.md`). Until then the public build has no characters.
 - Fixing frame-level art issues in the private packs (separate run cycles, ceiling grips, wall→ceiling transfers).
 - Trademark search for the name, IP lawyer review, final privacy/UGC texts, LICENSE/NOTICE upstream reconciliation.
-- Code signing certificate, Steamworks app, Microsoft Store listing, store page, trailer, Discord, press kit.
+- Code signing **certificate** (the signing pipeline is ready and dry-run tested: `tools/sign-release.ps1`, [docs/release/CODE-SIGNING.md](release/CODE-SIGNING.md). Unsigned builds are blocked by Smart App Control), Steamworks app, Microsoft Store listing, store page, trailer, Discord, press kit.
 - Steam Workshop upload/subscribe (needs the Steamworks SDK and an app ID; the Creator Studio already exports `.characterpack`).
 - Japanese, Spanish and Portuguese translations (the new UI uses Arabic/English pairs).
 - Voice (text-to-speech / speech-to-text) for chat.
