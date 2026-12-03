@@ -28,6 +28,9 @@ public class Manager {
    private final com.group_finity.mascot.performance.RenderGate renderGate = new com.group_finity.mascot.performance.RenderGate();
    private final com.group_finity.mascot.interaction.SocialService social=new com.group_finity.mascot.interaction.SocialService();
    private volatile long logicTicks,renderTicks;
+   private volatile List<Mascot> gliding=List.of();
+   private long lastLogicMillis,lastGlideMillis;
+   private boolean presenceHidden;
    public long getLogicTicks(){return logicTicks;}
    public long getRenderTicks(){return renderTicks;}
 
@@ -60,7 +63,13 @@ public class Manager {
                      }
 
                      try{this.tick();}catch(RuntimeException ex){log.log(Level.SEVERE,"Engine tick failed; continuing with the next tick",ex);Thread.sleep(TICK_INTERVAL);}
+                     this.lastLogicMillis=cur;
                   } else {
+                     // Between 40 ms logic ticks, glide moving companions at roughly 60 Hz (render only).
+                     if(cur-this.lastGlideMillis>=15&&!this.gliding.isEmpty()){
+                        this.lastGlideMillis=cur;double alpha=(cur-this.lastLogicMillis)/(double)TICK_INTERVAL;
+                        for(Mascot mascot:this.gliding)if(mascot.getManager()==this){try{mascot.applyMotion(alpha);}catch(RuntimeException ex){log.log(Level.FINE,"Glide failed",ex);}}
+                     }
                      Thread.sleep(1L, 0);
                   }
                }
@@ -93,7 +102,9 @@ public class Manager {
    private void tick() {
       this.logicTicks++;
       NativeFactory.getInstance().getEnvironment().tick();
-      List<Mascot> rendering=List.of();
+      com.group_finity.mascot.presence.PresenceService.tick();
+      boolean hidden=com.group_finity.mascot.presence.PresenceService.hidden();
+      List<Mascot> rendering=List.of(),hiding=List.of();
       synchronized(this.getMascots()) {
          for(Mascot mascot : this.getAdded()) {
             this.getMascots().add(mascot);
@@ -111,21 +122,33 @@ public class Manager {
          boolean render = this.renderGate.ready(System.nanoTime()/1_000_000L,
                com.group_finity.mascot.performance.PerformanceProfile.current().fps());
          if(render)this.renderTicks++;
-         this.combat.tick(render);
+         if(hidden) {
+            // Do-not-disturb: freeze companions (no logic, no battles, no sounds) and hide their windows.
+            if(!this.presenceHidden)for(Mascot mascot:this.getMascots())this.combat.stop(mascot);
+            hiding=List.copyOf(this.getMascots());
+         } else {
+            this.combat.tick(render);
 
-         for(Mascot mascot : this.getMascots()) {
-            try{mascot.tick();}catch(RuntimeException ex){log.log(Level.WARNING,"Character update failed",ex);mascot.dispose();}
+            for(Mascot mascot : this.getMascots()) {
+               try{mascot.tick();}catch(RuntimeException ex){log.log(Level.WARNING,"Character update failed",ex);mascot.dispose();}
+            }
+            this.social.tick(this);
+            com.group_finity.mascot.combat.DesktopAvoidance.tick(this);
          }
-         this.social.tick(this);
-         com.group_finity.mascot.combat.DesktopAvoidance.tick(this);
+         this.presenceHidden=hidden;
          com.group_finity.mascot.progression.ProgressionService.tick(this);
+         com.group_finity.mascot.brain.CompanionServices.tick(this);
 
-         if(render)rendering=List.copyOf(this.getMascots());
+         if(render&&!hidden)rendering=List.copyOf(this.getMascots());
       }
       // AWT's tree lock must never be taken while the EDT can wait for the mascot-list lock.
+      for(Mascot mascot:hiding)if(mascot.getManager()==this) {
+         try{mascot.hideForPresence();}catch(RuntimeException ex){log.log(Level.FINE,"Hide failed",ex);}
+      }
       for(Mascot mascot:rendering)if(mascot.getManager()==this) {
          try{mascot.apply();}catch(RuntimeException ex){log.log(Level.WARNING,"Character rendering failed",ex);mascot.dispose();}
       }
+      this.gliding=hidden?List.of():(rendering.isEmpty()?this.gliding:rendering);
 
       if (this.isExitOnLastRemoved() && this.getMascots().isEmpty()) {
          Main.getInstance().exit();

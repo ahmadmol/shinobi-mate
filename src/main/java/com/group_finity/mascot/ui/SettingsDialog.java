@@ -94,6 +94,14 @@ public final class SettingsDialog extends JDialog {
   input.setSelectedIndex(Math.max(0,Arrays.asList(ids).indexOf(RuntimeSettings.text(key,fallback))));
   input.addActionListener(e->{if(!save(key,ids[input.getSelectedIndex()]))restore(()->input.setSelectedIndex(Math.max(0,Arrays.asList(ids).indexOf(RuntimeSettings.text(key,fallback)))));});row(p,ar,en,input);
  }
+ private void text(JPanel p,String ar,String en,String key,String fallback,String pattern) {
+  JTextField input=new JTextField(RuntimeSettings.text(key,fallback),8);input.setName(key);
+  Runnable commit=()->{String v=input.getText().trim();if(!v.matches(pattern)){saved.setText(Theme.t("قيمة غير صالحة","Invalid value"));restore(()->input.setText(RuntimeSettings.text(key,fallback)));return;}
+   if(!v.equals(RuntimeSettings.text(key,fallback))&&!save(key,v))restore(()->input.setText(RuntimeSettings.text(key,fallback)));};
+  input.addActionListener(e->commit.run());
+  input.addFocusListener(new java.awt.event.FocusAdapter(){@Override public void focusLost(java.awt.event.FocusEvent e){commit.run();}});
+  row(p,ar,en,input);
+ }
  private void action(JPanel p,String ar,String en,Runnable task) {
   JButton button=Theme.button(Theme.t(ar,en));button.addActionListener(e->task.run());button.setAlignmentX(Component.CENTER_ALIGNMENT);
   p.add(Box.createVerticalStrut(12));p.add(button);
@@ -126,7 +134,56 @@ public final class SettingsDialog extends JDialog {
   choice(appearance,"السمة","Theme","FlatLafTheme","light",new String[]{"light","dark"},new String[]{"فاتحة","داكنة"},new String[]{"Light","Dark"});
   appearanceSlider(appearance,"وضوح الشخصية","Character opacity","Opacity",100,20,100);
   toggle(appearance,"ظلال خفيفة","Soft shadows","Shadows",true);
+  choice(appearance,"تنعيم الصور","Image smoothing","Filter","false",new String[]{"false","bicubic","hqx"},new String[]{"بكسلي (حاد)","ناعم","HQX (رخصة متقدمة)"},new String[]{"Pixel (sharp)","Smooth","HQX (advanced licence)"});
+  toggle(appearance,"صور عالية الدقة على الشاشات المكبّرة (@2x)","High-resolution art on scaled screens (@2x)","HiDpiArt",true);
+  choice(appearance,"حدّ خارجي للشخصية","Character outline","CharacterOutline","none",new String[]{"none","dark","light"},new String[]{"بدون","داكن","فاتح"},new String[]{"None","Dark","Light"});
+  toggle(appearance,"ظل أرضي تحت الشخصية","Ground shadow under companions","GroundShadow",true);
+  toggle(appearance,"حركة ناعمة (60 إطارًا)","Smooth motion (60 fps glide)","SmoothMotion",true);
+  toggle(appearance,"انضغاط وتمدد عند الهبوط","Squash & stretch on landing","SquashStretch",true);
+  toggle(appearance,"تنفّس خفيف أثناء الراحة","Gentle breathing while resting","Breathing",true);
+  toggle(appearance,"دخان النينجا عند الظهور والاختفاء","Ninja smoke on appear/leave","SpawnEffects",true);
+  toggle(appearance,"مؤثرات المواسم (ساكورا، ثلج، فوانيس…)","Seasonal effects (petals, snow, lanterns…)","SeasonalEffects",true);
+  toggle(appearance,"الأزياء والإكسسوارات","Cosmetics & accessories","CosmeticsEnabled",true);
+  toggle(appearance,"ارتداء أزياء المواسم تلقائيًا","Wear seasonal cosmetics automatically","SeasonalCosmetics",true);
+  action(appearance,"اختيار الأزياء","Choose cosmetics",()->new CosmeticsDialog(this).setVisible(true));
   action(appearance,"الإعدادات المتقدمة القديمة","Legacy advanced settings",()->Main.getInstance().openAdvancedSettings());
+
+  JPanel presence=section("عدم الإزعاج","Do not disturb");
+  presence.add(Theme.description(Theme.t("يختفي الرفاق تلقائيًا عندما تحتاج التركيز، ويعودون عند انتهائك.","Companions step aside automatically when you need focus, and come back afterwards.")));
+  toggle(presence,"الإخفاء عند ملء الشاشة (ألعاب، أفلام، عروض)","Hide during fullscreen (games, video, presentations)","DndFullscreen",true);
+  toggle(presence,"الإخفاء أثناء الاجتماعات (الميكروفون قيد الاستخدام)","Hide during meetings (microphone in use)","DndMeetings",true);
+  toggle(presence,"الإخفاء عند فتح تطبيق اجتماعات في المقدمة","Also hide when a meeting app is in front","DndMeetingApps",false);
+  toggle(presence,"توفير البطارية عند العمل دون شاحن","Battery saver when unplugged","BatterySaverMode",true);
+  toggle(presence,"تفعيل الساعات الهادئة","Enable quiet hours","QuietHoursEnabled",false);
+  text(presence,"بداية الساعات الهادئة (HH:mm)","Quiet hours start (HH:mm)","QuietHoursStart","22:00","([01][0-9]|2[0-3]):[0-5][0-9]");
+  text(presence,"نهاية الساعات الهادئة (HH:mm)","Quiet hours end (HH:mm)","QuietHoursEnd","07:00","([01][0-9]|2[0-3]):[0-5][0-9]");
+  choice(presence,"أثناء الساعات الهادئة","During quiet hours","QuietHoursMode","quiet",new String[]{"quiet","hide"},new String[]{"هدوء (بلا رسائل)","إخفاء كامل"},new String[]{"Quiet (no messages)","Hide completely"});
+  toggle(presence,"اختصار Ctrl+Alt+H لإخفاء الرفاق مؤقتًا","Ctrl+Alt+H hides companions for a while","SnoozeHotkeyEnabled",true);
+  number(presence,"مدة الإخفاء المؤقت (دقائق)","Snooze length (minutes)","SnoozeMinutes",15,1,240,1);
+  action(presence,"إخفاء الرفاق الآن","Hide companions now",()->{com.group_finity.mascot.presence.PresenceService.toggleSnooze();saved.setText(com.group_finity.mascot.presence.PresenceService.snoozed()?Theme.t("مخفيون مؤقتًا","Snoozed"):Theme.t("عادوا","Back"));});
+
+  JPanel daily=section("التذكيرات والصلاة","Reminders & prayer");
+  toggle(daily,"تفعيل التذكيرات","Enable reminders","RemindersEnabled",true);
+  for(var kind:com.group_finity.mascot.rituals.ReminderService.Kind.values()){
+   toggle(daily,kind.label(),kind.label(),kind.key+"Enabled",kind==com.group_finity.mascot.rituals.ReminderService.Kind.BREAK||kind==com.group_finity.mascot.rituals.ReminderService.Kind.WATER);
+   number(daily,"كل كم دقيقة","Every (minutes)",kind.key+"Minutes",kind.defaultMinutes,5,240,5);
+  }
+  action(daily,"مواقيت الصلاة والتذكيرات المخصصة","Prayer times & custom reminders",()->new RitualsDialog(this).setVisible(true));
+
+  JPanel companion=section("الرعاية والصداقة","Care & bond");
+  toggle(companion,"تفعيل الرعاية (طاقة وسعادة وصداقة)","Enable care (energy, happiness, bond)","CareEnabled",true);
+  toggle(companion,"ترحيب عند عودتك للجهاز","Welcome me back when I return","WelcomeBack",true);
+  number(companion,"بعد غياب (دقائق)","After being away (minutes)","WelcomeBackMinutes",10,2,240,1);
+  toggle(companion,"تعليقات حسب التطبيق المستخدم (اسم البرنامج فقط، محليًا)","Context comments (app name only, local)","ContextComments",false);
+  action(companion,"حالة الرفاق والهدايا","Companion status & treats",()->new CareDialog(this).setVisible(true));
+
+  JPanel chat=section("المحادثة الذكية","AI chat");
+  chat.add(Theme.description(Theme.t("اختياري. مع Ollama تبقى المحادثة على جهازك. مع Claude تُرسل الرسائل إلى Anthropic بمفتاحك الخاص.","Optional. With Ollama the conversation stays on your PC. With Claude, messages go to Anthropic using your own key.")));
+  action(chat,"فتح إعدادات المحادثة","Open chat settings",()->ChatWindow.open(null));
+
+  JPanel stream=section("وضع البث","Streamer mode");
+  action(stream,"فتح وضع البث","Open streamer mode",()->new StreamDialog(this).setVisible(true));
+  action(stream,"استوديو صنع الشخصيات","Character Creator Studio",()->new com.group_finity.mascot.studio.CreatorStudio(this).setVisible(true));
   JPanel combat=section("القتال","Combat");
   toggle(combat,"تفعيل القتال اليدوي","Enable manual combat","CombatEnabled",true);
   toggle(combat,"صوت القتال","Combat sound","CombatSound",true);

@@ -19,6 +19,7 @@ public final class CompanionFeatures {
  private int stationary;private long nextPlayful;
  private String temporaryPose,idlePose;private volatile long temporaryUntil,idleUntil,nextIdle=now()+60000;
  private final Random random=new Random();
+ private long wantSince;
  public CompanionFeatures(Mascot mascot){this.mascot=mascot;reload();}
  public static long now(){return System.nanoTime()/1_000_000;}
  public MoodState mood(){return mood;}
@@ -33,12 +34,22 @@ public final class CompanionFeatures {
   interaction.hover(entered);
   if(entered){interrupted();mood.interact(MoodState.Event.HOVER,now());}
  }
- public void click(){interrupted();interaction.click(now());mood.interact(MoodState.Event.CLICK,now());com.group_finity.mascot.progression.ProgressionService.interact(mascot.getImageSet());mascot.playAudio("grunt");}
+ public void click(){interrupted();interaction.click(now());mood.interact(MoodState.Event.CLICK,now());com.group_finity.mascot.progression.ProgressionService.interact(mascot.getImageSet());com.group_finity.mascot.care.CareService.interact(mascot.getImageSet(),2);mascot.playAudio("grunt");}
  public void drag(){interrupted();interaction.drag(now());mood.interact(MoodState.Event.DRAG,now());com.group_finity.mascot.progression.ProgressionService.interact(mascot.getImageSet());}
- public void combatResult(boolean win){mood.interact(win?MoodState.Event.WIN:MoodState.Event.LOSS,now());}
+ public void combatResult(boolean win){mood.interact(win?MoodState.Event.WIN:MoodState.Event.LOSS,now());com.group_finity.mascot.care.CareService.interact(mascot.getImageSet(),win?3:1);}
  public void focusComplete(){
-  mood.interact(MoodState.Event.WAKE,now());
+  mood.interact(MoodState.Event.WAKE,now());com.group_finity.mascot.care.CareService.interact(mascot.getImageSet(),4);
   if(pack!=null){temporaryPose=pack.moodPoses().get("EXCITED");temporaryUntil=now()+2400;}
+ }
+ /** Shows a pack mood pose (HAPPY, EXCITED, SLEEPY...) for a short time; packs without it are unaffected. */
+ public boolean react(String moodKey,long millis){
+  if(pack==null)return false;String pose=pack.moodPoses().get(moodKey);if(pose==null)return false;
+  temporaryPose=pose;temporaryUntil=now()+Math.max(400,Math.min(10000,millis));return true;
+ }
+ /** Shows an idle-activity pose (sit, sleep, stretch...) declared by the pack. */
+ public boolean activity(String key,long millis){
+  if(pack==null)return false;String pose=pack.idleActivities().get(key);if(pose==null)return false;
+  idlePose=pose;idleUntil=now()+Math.max(400,Math.min(20000,millis));return true;
  }
  public boolean greet(){
   if(pack==null||pack.socialPoses().isEmpty())return false;
@@ -61,7 +72,11 @@ public final class CompanionFeatures {
   }
   var reaction=interaction.reaction(now);
   boolean mouse=RuntimeSettings.flag("MouseInteractions",true),near=reaction!=InteractionState.Reaction.NONE;
-  if(mouse&&near&&RuntimeSettings.flag("CursorTracking",true))mascot.setLookRight(mascot.getEnvironment().getCursor().getX()>anchor.x);
+  if(mouse&&near&&RuntimeSettings.flag("CursorTracking",true)){
+   // Turn toward the cursor only after it stays on the other side briefly, so small jitters do not flip the sprite.
+   boolean want=mascot.getEnvironment().getCursor().getX()>anchor.x;
+   if(want!=mascot.isLookRight()){if(wantSince==0)wantSince=now;if(now-wantSince>=350){mascot.setLookRight(want);wantSince=0;}}else wantSince=0;
+  }
   String pose=null;
   if(mouse&&near) {
    pose=pack.interactionPoses().get(reaction.name());
@@ -86,7 +101,7 @@ public final class CompanionFeatures {
    ImagePair pair=images.get(relative);
    if(pair==null){
     PackPaths.inside(packRoot(),relative);
-    double scale=RuntimeSettings.number("Scaling",1,.5,3),opacity=RuntimeSettings.number("Opacity",1,.2,1);
+    double scale=RuntimeSettings.characterScale(mascot.getImageSet()),opacity=RuntimeSettings.number("Opacity",1,.2,1);
     String key="/"+mascot.getImageSet()+"/"+relative;
     ImagePairLoader.load(key,null,new Point(64,128),scale,ImagePairLoader.Filter.BICUBIC,opacity);
     ImagePair source=ImagePairs.getImagePair(key);

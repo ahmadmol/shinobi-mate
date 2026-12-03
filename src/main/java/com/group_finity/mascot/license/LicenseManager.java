@@ -17,7 +17,7 @@ import java.util.logging.Logger;
 
 public class LicenseManager {
    private static final Logger logger = Logger.getLogger(LicenseManager.class.getName());
-   private static final String EMBEDDED_PUBLIC_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlKP0EIsGHPLcrMOVZoBoc8gDruZ8Yn1crQCsji8c2x6ItSG3zmMT4RulObh1oTapnt8sk19QLl4Mbs7q/MlLOZqV1aI5xddJyZ0zHJRpH8PjoUlpTNJEz9pFclZIOWSfkT8DYEF6eX3uJL5105KYdoKLf5/Tdvjqe0nD89OWRLHvGH9UHF9CAAG+tmWuqaiyIRPSzRp9rlWpxYQVvi90cbPXzrEGBnhTKvLGGN3jczhXlafQZ3QQqp2OoqairhPsVKK+v6zu41m+QqrhoyAqp0Qlk+5teLMiGi5PvpSU1vUYWEHA6wI2INcUcR9UKMdBMJ0AQ9Hgyb72CdZeu19VJQIDAQAB";
+   private static final String EMBEDDED_PUBLIC_KEY = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAo4wYXQ6jOvxijS+oDDSk7osE6bo+N27s71hkgUyS81yLLn+W3P/G9KAFVL1rHJqr46eHc201X6584lY/Zo0l4NYrTIdc2BGEU2lfC+7TetIPpYns7i7ncGizYaBcyIYUT/1u6rkfCMNvj/A0UstjV7Jsqo11lMF8MSUgWtBnZHJ2jL8rnE8mZvNU9V/5G1SjmnU0vUD8a7zAN9ea2xNBOkl0xOKhzdxPoOZijI+VKdhJQSy5xIjuohdHwllAqyXfG81VJeiA8ReB6EWPh3Ro0nAnUW2mnF2Xq3QJSIr0wlSjksjbSIFRIT+JS+Dieo4QucFZaOg802q2LWQnYuA5/1wPuzRfi/MjqwMEkVttCuRbQ1Z6kZ1eETBlIuFCoQ2FXssVwtmtu4HC6kaph52v7goQQ0evwjfhpcyLBWyS0LT/pBPGvWBS7TtcPTK7ANW7ULb0cW80xSMPUVh2o+KqmRHaeJm4z3YEODKakhkNK/4cwxtLJ8+Ag96Ed29CDrSzAgMBAAE=";
    private static final String LICENSE_FILE = "license.properties";
    private static final String ACTIVATION_TIME_KEY = "activation.time";
    private static final String LICENSE_KEY_KEY = "license.key";
@@ -46,7 +46,7 @@ public class LicenseManager {
             logger.warning("Failed to parse license key");
             return false;
          } else {
-            PublicKey publicKey = CryptoUtils.stringToPublicKey("MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlKP0EIsGHPLcrMOVZoBoc8gDruZ8Yn1crQCsji8c2x6ItSG3zmMT4RulObh1oTapnt8sk19QLl4Mbs7q/MlLOZqV1aI5xddJyZ0zHJRpH8PjoUlpTNJEz9pFclZIOWSfkT8DYEF6eX3uJL5105KYdoKLf5/Tdvjqe0nD89OWRLHvGH9UHF9CAAG+tmWuqaiyIRPSzRp9rlWpxYQVvi90cbPXzrEGBnhTKvLGGN3jczhXlafQZ3QQqp2OoqairhPsVKK+v6zu41m+QqrhoyAqp0Qlk+5teLMiGi5PvpSU1vUYWEHA6wI2INcUcR9UKMdBMJ0AQ9Hgyb72CdZeu19VJQIDAQAB");
+            PublicKey publicKey = CryptoUtils.stringToPublicKey(EMBEDDED_PUBLIC_KEY);
             String rawData = keyData.getRawDataForSignature();
             if (!CryptoUtils.verifySignature(rawData, keyData.getSignature(), publicKey)) {
                logger.warning("License key signature verification failed");

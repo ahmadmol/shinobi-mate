@@ -31,6 +31,20 @@ public final class SpiritualCloud {
     private CloudState state = new CloudState(List.of(), RandomGenerator.getDefault());
     private JWindow window;
     private CloudPanel panel;
+    /** Event speech (reminders, chat replies, care) shown regardless of pack message availability. */
+    private volatile String speech;
+    private volatile long speechUntil;
+    private boolean speechShown;
+    public boolean speaking() { return speech != null && now() < speechUntil && !disposed; }
+    public void say(String text, long millis) {
+        if (disposed || text == null || text.isBlank()) return;
+        speech = text.length() > 600 ? text.substring(0, 600) + "…" : text;
+        speechUntil = now() + Math.max(1500, Math.min(60000, millis));
+        onEdt(() -> { if (!disposed) render(); });
+    }
+    /** Hide the bubble immediately (do-not-disturb); it reappears on the next update if still relevant. */
+    public void hideNow() { onEdt(() -> { if (window != null) window.setVisible(false); speechShown = false; }); }
+    public void stopSpeaking() { speechUntil = 0; onEdt(() -> { if (!disposed) render(); }); }
 
     public SpiritualCloud(Component mascotComponent, String imageSet) {
         this.mascotComponent = mascotComponent;
@@ -62,7 +76,7 @@ public final class SpiritualCloud {
 
     /** Coalesce slow EDT updates; do not accumulate an event per engine frame. */
     public void update() {
-        if (!enabled || disposed || !active || !updateQueued.compareAndSet(false, true)) return;
+        if (disposed || (!speaking() && !speechShown && (!enabled || !active)) || !updateQueued.compareAndSet(false, true)) return;
         SwingUtilities.invokeLater(() -> {
             updateQueued.set(false);
             if (!disposed) render();
@@ -70,6 +84,8 @@ public final class SpiritualCloud {
     }
 
     private void render() {
+        if (speaking()) { renderSpeech(); return; }
+        if (speechShown) { speechShown = false; if (window != null) window.setVisible(false); }
         if(!isEnabled()) {if(window!=null)window.setVisible(false);return;}
         state.setIntervalMillis((long)(com.group_finity.mascot.settings.RuntimeSettings.number("CloudIntervalSeconds",6,3,120)*1000),now());
         state.update(now());
@@ -98,6 +114,26 @@ public final class SpiritualCloud {
         if (!window.getBounds().equals(bounds)) window.setBounds(bounds);
         panel.setOpacity(state.opacity()*(float)com.group_finity.mascot.settings.RuntimeSettings.number("CloudOpacity",1,.2,1));
         if (!window.isVisible()) window.setVisible(true);
+    }
+
+    /** Event speech uses the same bubble, placement and layering rules as pack messages. */
+    private void renderSpeech() {
+        if (!mascotComponent.isShowing()) { if (window != null) window.setVisible(false); return; }
+        Rectangle mascot;
+        try { mascot = new Rectangle(mascotComponent.getLocationOnScreen(), mascotComponent.getSize()); }
+        catch (IllegalComponentStateException ex) { if (window != null) window.setVisible(false); return; }
+        Rectangle monitor = CloudPlacement.monitorFor(mascot, monitors());
+        if (window == null) createWindow();
+        boolean onTop = com.group_finity.mascot.ui.CompanionLayering.alwaysOnTop();
+        if (window.isAlwaysOnTop() != onTop) window.setAlwaysOnTop(onTop);
+        panel.setTextSize((float) com.group_finity.mascot.settings.RuntimeSettings.number("CloudTextSize", 16, 12, 26));
+        panel.setMessage(speech, monitor.width);
+        Rectangle bounds = CloudPlacement.place(mascot, panel.getPreferredSize(), monitor);
+        if (com.group_finity.mascot.ui.CompanionLayering.coversControls(bounds)) { window.setVisible(false); return; }
+        if (!window.getBounds().equals(bounds)) window.setBounds(bounds);
+        panel.setOpacity((float) com.group_finity.mascot.settings.RuntimeSettings.number("CloudOpacity", 1, .2, 1));
+        if (!window.isVisible()) window.setVisible(true);
+        speechShown = true;
     }
 
     /** Shared EDT-only cache, refreshed for monitor hot-plug/taskbar changes. */

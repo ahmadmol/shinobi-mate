@@ -1,0 +1,4 @@
+# Character packs allowed in PUBLIC builds (tools/build-portable.ps1 -PublicRelease).
+# List one img/<folder> name per line. Only add packs the project owns or has a written license to distribute.
+# The current anime/cartoon packs (Naruto, Sasuke, Gojo, Sukuna, Asta, Tom, Jerry, Eren) are third-party IP
+# and must never be listed here. Add the original ShinobiMate cast when its art is delivered.

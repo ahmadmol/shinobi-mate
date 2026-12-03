@@ -84,7 +84,51 @@ public class ImagePairLoader {
       }
    }
 
+   /** Largest monitor scale factor (1.0 = 100%, 1.5 = 150%...). */
+   private static double displayScale() {
+      double scale=1;
+      try{for(var d:java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getScreenDevices())scale=Math.max(scale,d.getDefaultConfiguration().getDefaultTransform().getScaleX());}
+      catch(RuntimeException ignored){}
+      return Math.min(3,scale);
+   }
+
+   /** "/Pack/Walk1.png" -> "/Pack/Walk1@2x.png" when that file exists, else null. */
+   private static BufferedImage loadHighResolution(String name) {
+      int dot=name.lastIndexOf('.');
+      if(dot<0)return null;
+      String hi=name.substring(0,dot)+"@2x"+name.substring(dot);
+      try{
+         if(!java.nio.file.Files.isRegularFile(com.group_finity.mascot.AppPaths.image(hi.replace(File.separatorChar,'/'))))return null;
+         return loadImage(hi);
+      }catch(Exception ex){return null;}
+   }
+
+   /**
+    * High-DPI path (Windows layered windows): when a pack ships "@2x" frames and the screen is scaled,
+    * keep the logical size of the 1x art but store physical-resolution pixels so the companion stays crisp.
+    */
+   private static ImagePair createHighDpiPair(String name,String rightName,Point center,double scaling,double opacity) {
+      if(!com.group_finity.mascot.settings.RuntimeSettings.flag("HiDpiArt",true)||!com.sun.jna.Platform.isWindows())return null;
+      double physical=scaling*displayScale();
+      if(physical<1.2)return null;
+      BufferedImage left2x=loadHighResolution(name);
+      if(left2x==null)return null;
+      BufferedImage right2x=rightName==null?null:loadHighResolution(rightName);
+      if(rightName!=null&&right2x==null)return null;
+      int logicalW=(int)Math.round(left2x.getWidth()/2.0*scaling),logicalH=(int)Math.round(left2x.getHeight()/2.0*scaling);
+      double bufferScale=physical/2.0;
+      BufferedImage left=scale(premultiply(left2x,opacity),bufferScale,Filter.BICUBIC);
+      BufferedImage right=right2x==null?flip(left):scale(premultiply(right2x,opacity),bufferScale,Filter.BICUBIC);
+      var factory=com.group_finity.mascot.NativeFactory.getInstance();
+      int cx=(int)Math.round(center.x*scaling),cy=(int)Math.round(center.y*scaling);
+      java.awt.Dimension size=new java.awt.Dimension(logicalW,logicalH);
+      return new ImagePair(new MascotImage(factory.newNativeImage(left),new Point(cx,cy),size),
+            new MascotImage(factory.newNativeImage(right),new Point(logicalW-cx,cy),size));
+   }
+
    private static ImagePair createPair(String name,String rightName,Point center,double scaling,Filter filter,double opacity)throws IOException {
+         ImagePair highDpi=createHighDpiPair(name,rightName,center,scaling,opacity);
+         if(highDpi!=null)return highDpi;
          BufferedImage leftImage = scale(premultiply(loadImage(name), opacity), scaling, filter);
          BufferedImage rightImage;
          if (rightName == null) {

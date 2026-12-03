@@ -7,6 +7,7 @@ import javax.swing.ImageIcon;
 
 class GenericNativeImage implements NativeImage {
    private final BufferedImage managedImage;
+   @Override public BufferedImage pixels() { return this.managedImage; }
    private final Icon icon;
 
    public GenericNativeImage(BufferedImage image) {

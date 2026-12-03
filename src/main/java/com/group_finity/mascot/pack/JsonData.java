@@ -29,6 +29,13 @@ public final class JsonData {
  public static boolean flag(Map<String,Object> map,String key,boolean fallback) {
   Object value=map.get(key);if(value==null)return fallback;if(!(value instanceof Boolean b))throw new IllegalArgumentException("Invalid "+key);return b;
  }
+ public static double number(Map<String,Object> map,String key,double fallback) {
+  Object value=map.get(key);if(value==null)return fallback;if(!(value instanceof Number n)||!Double.isFinite(n.doubleValue()))throw new IllegalArgumentException("Invalid "+key);return n.doubleValue();
+ }
+ public static int[] ints(Map<String,Object> map,String key,int... fallback) {
+  Object value=map.get(key);if(value==null)return fallback;if(!(value instanceof List<?> a)||a.size()>64||a.stream().anyMatch(v->!(v instanceof Number)))throw new IllegalArgumentException("Invalid "+key);
+  return a.stream().mapToInt(v->((Number)v).intValue()).toArray();
+ }
  public static List<String> strings(Map<String,Object> map,String key) {
   Object value=map.get(key);if(value==null)return List.of();if(!(value instanceof List<?> a)||a.size()>64||a.stream().anyMatch(v->!(v instanceof String)))throw new IllegalArgumentException("Invalid "+key);
   return a.stream().map(v->(String)v).toList();
