@@ -48,7 +48,7 @@
 |لوحة المفاتيح|Bindings وفحص Focus/scroll موجودة، وCtrl+F حقيقي موثق سابقًا؛ زر Settings الحقيقي فتح نافذة native|Ctrl+, عبر الأداة وصل كـArabic Waw(code0،extended16778824) بسبب التخطيط؛ لا يُسجل نجاحًا ولا فشلًا مؤكدًا في التطبيق. شجرة Java accessibility جزئية وتلتقط الأداة نافذة المالك بدل بعض dialogs|
 |App Control|EXE الأصلي وui.1 والمثبّت QA اشتغلت على المضيف دون تعديل سياسة؛ الصيانة لا تستخدم PowerShell Bypass|النجاح على المضيف لا يثبت السماح على Windows أخرى أو تحت سياسات مفروضة مختلفة|
 
-التفاصيل والملفات: [Visual findings](output/release-gates/VISUAL_ACCEPTANCE_FINDINGS.md)، [Artwork contract](output/release-gates/FINAL_ARTWORK_FILE_MANIFEST.md)، [Exact proposed PNG list](output/release-gates/FINAL_ARTWORK_FILE_MANIFEST.csv)، [Rights ledger](output/release-gates/ASSET_RIGHTS_LEDGER.csv).
+التفاصيل والملفات: [Visual findings](../../output/release-gates/VISUAL_ACCEPTANCE_FINDINGS.md)، [Artwork contract](../../output/release-gates/FINAL_ARTWORK_FILE_MANIFEST.md)، [Exact proposed PNG list](../../output/release-gates/FINAL_ARTWORK_FILE_MANIFEST.csv)، [Rights ledger](../../output/release-gates/ASSET_RIGHTS_LEDGER.csv).
 
 ## BLOCKED
 
@@ -78,7 +78,7 @@
 |0.9.5-rc.3+ui.1 Setup|f52164b46f735e1dfc15f98f7d59e1b3849a35414b3cc85baf4b1c227a3cad2e|
 |0.9.5-rc.3+ui.1 JAR|96aaadd9eeb3b43f228670d34cbe9cf53111af7bedbe71caa05a51b9261286f4|
 
-الملفات الجديدة فيdist بأسماء0.9.5-rc.3+ui.1، والنسخة الأصليةrc.3 ما زالت هناك، ونسخة C الأصلية المختبرة لم تتغير. تفاصيل النسخ الجديدة/Bundle والأدلة في [Preservation manifest](output/release-gates/PRESERVATION.md)، و[checksums](output/release-gates/FINAL_CHECKSUMS.txt). أُضيف هذا checklist إلى قائمة ملفات source backup. لا Push أو GitHub Release ولا نشر للأصول.
+الملفات الجديدة فيdist بأسماء0.9.5-rc.3+ui.1، والنسخة الأصليةrc.3 ما زالت هناك، ونسخة C الأصلية المختبرة لم تتغير. تفاصيل النسخ الجديدة/Bundle والأدلة في [Preservation manifest](../../output/release-gates/PRESERVATION.md)، و[checksums](../../output/release-gates/FINAL_CHECKSUMS.txt). أُضيف هذا checklist إلى قائمة ملفات source backup. لا Push أو GitHub Release ولا نشر للأصول.
 
 ## Production Ready — شروط الخروج الدقيقة
 
