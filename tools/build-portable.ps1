@@ -1,5 +1,8 @@
-param([string]$Jdk=$env:JAVA_HOME,[switch]$SkipBuild,[switch]$PublicRelease)
+param([string]$Jdk=$env:JAVA_HOME,[switch]$SkipBuild,[switch]$PublicRelease,
+ # Optional code signing (docs/release/CODE-SIGNING.md). Without one of these the build is unsigned.
+ [string]$CertThumbprint,[string]$PfxPath,[string]$TrustedSigningMetadata,[string]$TrustedSigningDlib,[string]$SignTool,[string]$TimestampUrl)
 $ErrorActionPreference='Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $Jdk=& (Join-Path $PSScriptRoot 'resolve-jdk.ps1') -Jdk $Jdk
 $taskRoot=[IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
 $taskStamp=Get-Date -Format 'yyyyMMdd-HHmmss-fff'
@@ -17,8 +20,23 @@ try {
  $taskToolRoot=Join-Path $taskRoot "output/packaging-tool-$taskStamp"
  $taskPackageRoot=Join-Path $taskRoot "output/package-build-$taskStamp"
  $taskInput=Join-Path $taskRoot 'output/packaging-input'
- New-Item -ItemType Directory -Force "$taskToolRoot/app","$taskToolRoot/classes",$taskPackageRoot,$taskInput | Out-Null
+ New-Item -ItemType Directory -Force $taskPackageRoot,$taskInput | Out-Null
  Copy-Item -LiteralPath target/ShinobiMate.jar -Destination "$taskInput/ShinobiMate.jar" -Force
+ $taskJpackage=Join-Path $Jdk 'bin/jpackage.exe'
+ if(Test-Path -LiteralPath $taskJpackage){
+  # Preferred: the development JDK's own jpackage, same arguments as tools/BuildPortableTool.java.
+  # (Avoids launching a copied, unsigned helper .exe that Windows App Control may block.)
+  $taskArgs=@('--type','app-image','--name',$taskMetadata.name,'--app-version',$taskVersion.Split('-')[0],'--vendor',$taskMetadata.publisher,
+   '--description','ShinobiMate desktop companion','--dest',$taskPackageRoot,'--input',$taskInput,'--main-jar','ShinobiMate.jar',
+   '--main-class','com.group_finity.mascot.Main','--runtime-image',(Join-Path $taskRoot 'Shimeji-ee/runtime'),'--icon',(Join-Path $taskRoot 'conf/ShinobiMate.ico'),
+   '--java-options','-Dapp.dir=$APPDIR/..','--java-options','-Xmx512M','--java-options','-Xms64M','--java-options','--enable-native-access=ALL-UNNAMED',
+   # Load JNA/FlatLaf natives from app/native (signable) instead of unpacking unsigned copies to %TEMP%.
+   # Both libraries fall back to unpacking from the JAR if the file is missing.
+   '--java-options','-Djna.boot.library.path=$APPDIR/native','--java-options','-Dflatlaf.nativeLibraryPath=$APPDIR/native')
+  & $taskJpackage @taskArgs *> output/portable-package-tool.log
+  if($LASTEXITCODE -ne 0){throw 'jpackage failed; see output/portable-package-tool.log'}
+ } else {
+ New-Item -ItemType Directory -Force "$taskToolRoot/app","$taskToolRoot/classes" | Out-Null
  Copy-Item -LiteralPath Shimeji-ee/Shimeji-ee.exe -Destination "$taskToolRoot/Shimeji-ee.exe"
  New-Item -ItemType Junction -Path "$taskToolRoot/runtime" -Target (Join-Path $taskRoot 'Shimeji-ee/runtime') | Out-Null
  & "$Jdk/bin/javac.exe" --release 21 -d "$taskToolRoot/classes" tools/BuildPortableTool.java
@@ -38,6 +56,7 @@ java-options=-Dpackaging.destination=<DEST>
  $taskToolProcess=Start-Process -FilePath "$taskToolRoot/Shimeji-ee.exe" -WorkingDirectory $taskToolRoot -WindowStyle Hidden -PassThru
  if(-not $taskToolProcess.WaitForExit(120000)){throw 'jpackage helper timed out; its process was left intact for diagnosis'}
  if($taskToolProcess.ExitCode -ne 0){throw 'jpackage failed; see output/portable-package-tool.log'}
+ }
  $taskBuilt=Join-Path $taskPackageRoot 'ShinobiMate'
  if(-not(Test-Path "$taskBuilt/ShinobiMate.exe")){throw 'jpackage did not create the launcher'}
  New-Item -ItemType Directory -Force "$taskBuilt/conf","$taskBuilt/img" | Out-Null
@@ -78,10 +97,31 @@ Updates preserve this directory. Startup is optional. This is a private Friends 
 '@
  [IO.File]::WriteAllText("$taskBuilt/README.txt",$taskReadme.Replace('<VERSION>',$taskVersion),[Text.UTF8Encoding]::new($false))
  $taskForbidden=Get-ChildItem -LiteralPath $taskBuilt -Recurse -File | Where-Object {
-  $taskRelative=[IO.Path]::GetRelativePath($taskBuilt,$_.FullName)
+  $taskRelative=$_.FullName.Substring(([IO.Path]::GetFullPath($taskBuilt).TrimEnd([char[]]"/")).Length+1)  # PowerShell 5.1 has no GetRelativePath
   $taskRelative -match '(^|[\\/])(src|target|output|logs|\.git|\.idea|test|tests)([\\/]|$)' -or $_.Extension -in @('.java','.class','.ps1','.log','.smp')
  }
  if($taskForbidden){throw 'Forbidden development/test files in portable staging'}
+ # Windows x64 native libraries, shipped as files so they can be Authenticode-signed (Smart App Control
+ # checks DLLs as well as the launcher). Same bytes as inside the JAR, so JNA's version check matches.
+ $taskNative=Join-Path $taskBuilt 'app/native';New-Item -ItemType Directory -Force $taskNative | Out-Null
+ $taskJar=[IO.Compression.ZipFile]::OpenRead((Join-Path $taskBuilt 'app/ShinobiMate.jar'))
+ try{
+  foreach($taskEntryName in @('com/sun/jna/win32-x86-64/jnidispatch.dll','com/formdev/flatlaf/natives/flatlaf-windows-x86_64.dll')){
+   $taskEntry=$taskJar.GetEntry($taskEntryName)
+   if(-not $taskEntry){throw "Native library missing from JAR: $taskEntryName"}
+   [IO.Compression.ZipFileExtensions]::ExtractToFile($taskEntry,(Join-Path $taskNative $taskEntry.Name),$true)
+  }
+ }finally{$taskJar.Dispose()}
+ $taskSign=@{}
+ foreach($taskKey in 'CertThumbprint','PfxPath','TrustedSigningMetadata','TrustedSigningDlib','SignTool','TimestampUrl'){
+  $taskValue=Get-Variable -Name $taskKey -ValueOnly
+  if($taskValue){$taskSign[$taskKey]=$taskValue}
+ }
+ if($CertThumbprint -or $PfxPath -or $TrustedSigningMetadata){
+  & (Join-Path $PSScriptRoot 'sign-release.ps1') -Target $taskBuilt @taskSign
+ } else {
+  Write-Warning 'UNSIGNED build: Smart App Control will block it and SmartScreen will warn. See docs/release/CODE-SIGNING.md.'
+ }
  $taskDist=Join-Path $taskRoot 'dist';New-Item -ItemType Directory -Force $taskDist | Out-Null
  $taskFinal=[IO.Path]::GetFullPath((Join-Path $taskRoot 'output/release-image/ShinobiMate-Portable'))
  $taskZip=[IO.Path]::GetFullPath((Join-Path $taskDist "ShinobiMate-Portable-$taskVersion.zip"))

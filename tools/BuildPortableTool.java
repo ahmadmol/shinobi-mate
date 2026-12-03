@@ -16,7 +16,8 @@ public final class BuildPortableTool {
     "--description","ShinobiMate desktop companion","--dest",destination.toString(),"--input",root.resolve("output/packaging-input").toString(),
     "--main-jar","ShinobiMate.jar","--main-class","com.group_finity.mascot.Main","--runtime-image",root.resolve("Shimeji-ee/runtime").toString(),
     "--icon",root.resolve("conf/ShinobiMate.ico").toString(),"--java-options","-Dapp.dir=$APPDIR/..","--java-options","-Xmx512M",
-    "--java-options","-Xms64M","--java-options","--enable-native-access=ALL-UNNAMED");
+    "--java-options","-Xms64M","--java-options","--enable-native-access=ALL-UNNAMED",
+    "--java-options","-Djna.boot.library.path=$APPDIR/native","--java-options","-Dflatlaf.nativeLibraryPath=$APPDIR/native");
    out.println("jpackage exit="+exit);out.flush();
   }catch(Throwable ex){try{Files.writeString(log,ex.toString(),StandardOpenOption.CREATE,StandardOpenOption.APPEND);}catch(Exception ignored){ }}
   System.exit(exit);
